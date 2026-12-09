@@ -1,35 +1,39 @@
-# Nova Agent
+# Nova / Arotron
 
-A self-hostable AI assistant powered by NVIDIA NIM, with a guarded Playwright browser and an HTTP API.
+A self-hostable personal AI assistant with a multi-provider brain, persistent conversation memory, a guarded Playwright browser, and an authenticated HTTP API.
 
-## Architecture
-- **FastAPI** service runs on your Altare server (recommended for always-on use).
-- **NVIDIA NIM** provides the chat model through its OpenAI-compatible API.
-- **Playwright** provides a controlled Chromium browser.
-- **GitHub Actions** runs lint and test checks; Actions is CI, not a permanent browser server.
+## Phase 1: Core Brain
+- Provider priority: NVIDIA NIM, Groq, OpenRouter, then Gemini.
+- Roman Hinglish-first assistant instructions with honest tool-use and approval rules.
+- SQLite conversation history, scoped by conversation ID.
+- FastAPI endpoints for chat, health, browser inspection, and approval records.
+- GitHub Actions compiles the app and runs tests. Actions is CI/on-demand compute, not a permanent server.
 
 ## Safety defaults
-- Browser navigation is restricted to `BROWSER_ALLOWED_HOSTS`.
-- Browser actions are read-only by default.
-- Form submission, account changes, purchases, messages, file uploads/deletions, and other external side effects must go through an explicit approval gate.
-- Never put API keys in source code. Configure secrets on Altare; use GitHub Actions secrets only for CI jobs that need them.
+- Browser navigation is restricted to `BROWSER_ALLOWED_HOSTS` and HTTPS.
+- Browser inspection is read-only.
+- External side effects (submitting forms, account changes, purchases, sending messages, publishing, deploying, or deleting) require explicit owner approval before implementation.
+- Never commit API keys. Configure them as environment variables on the host.
+- Keep the service private or behind HTTPS. Protect API routes with `X-Nova-API-Key`.
 
 ## Run locally
-1. Copy `.env.example` to `.env` and fill in the values.
-2. Install dependencies: `pip install -r requirements.txt`
-3. Install Chromium: `playwright install chromium`
+1. Copy `.env.example` to `.env` and add at least one provider key plus a long random `NOVA_API_KEY`.
+2. Install: `pip install -r requirements.txt`
+3. Install browser runtime: `playwright install chromium`
 4. Start: `uvicorn app.main:app --host 0.0.0.0 --port 8000`
 
 ## API
-- `GET /health` — health check
-- `POST /v1/chat` — send a message to NVIDIA NIM
-- `POST /v1/browser/open` — open an allowlisted URL and return page title/text
-- `POST /v1/approvals/{approval_id}/decision` — approve or reject a queued sensitive action
+- `GET /health` — service and configured-provider status (does not expose keys).
+- `POST /v1/chat` — JSON: `{"message":"Hi Nova","conversation_id":"optional-id"}`; returns reply, provider, and conversation ID.
+- `DELETE /v1/conversations/{conversation_id}` — erase one conversation's stored messages.
+- `POST /v1/browser/open` — inspect an allowlisted HTTPS page (read-only).
+- `POST /v1/approvals` — queue a proposed sensitive action.
+- `POST /v1/approvals/{approval_id}/decision` — record approve/reject decision.
 
-Set an `X-Nova-API-Key` header on protected endpoints.
+Protected endpoints require `X-Nova-API-Key`.
 
-## Deploy on Altare
-Deploy this repository as a Docker service using the included `Dockerfile`. Add environment variables from `.env.example` in the server dashboard. Keep the service private or behind HTTPS and authentication.
+## Hosting
+The included Dockerfile runs the API on port 8000. For an always-on deployment use a persistent host (such as your Altare server) and mount persistent storage for `NOVA_DB_PATH`. GitHub Actions is used for CI and later on-demand workers; it is not a 24/7 web server.
 
-## GitHub Actions
-The workflow in `.github/workflows/ci.yml` performs syntax checks and tests. It does not host a persistent service or run a 24/7 browser.
+## Next phases
+Phase 2 adds Telegram control and a web dashboard. Browser task execution, developer tools, and media workers are separate later phases.
