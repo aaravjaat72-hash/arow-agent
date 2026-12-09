@@ -1,9 +1,9 @@
 """Small persistent SQLite conversation store for Phase 1."""
-import os
 import sqlite3
 from pathlib import Path
+from app.config import settings
 
-DB_PATH = Path(os.getenv("NOVA_DB_PATH", "data/nova.sqlite3"))
+DB_PATH = Path(settings.nova_db_path)
 
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
