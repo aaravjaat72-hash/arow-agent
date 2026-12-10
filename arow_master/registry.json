@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "product": "Arow Master",
+  "core_engine": {
+    "id": "core",
+    "display_name": "Arow Core",
+    "source_project": "Hermes Agent",
+    "source_repository": "https://github.com/NousResearch/hermes-agent",
+    "source_ref": "v1.0.0",
+    "source_commit": "2e0157dd930767521e3f9ed1a7f61a7b59a0576d",
+    "license": "MIT",
+    "path": ".",
+    "status": "included"
+  },
+  "workers": [
+    {
+      "id": "reasoning",
+      "display_name": "Reasoning Worker",
+      "source_project": "Agent Zero",
+      "repository": "https://github.com/agent0ai/agent-zero",
+      "ref": "main",
+      "commit": "a6e41ca5330af21371f15fc62798f09f0393eedb",
+      "license": "MIT",
+      "path": "engines/reasoning",
+      "capabilities": [
+        "planning",
+        "reasoning",
+        "research",
+        "task_decomposition"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "coding",
+      "display_name": "Engineering Worker",
+      "source_project": "OpenHands",
+      "repository": "https://github.com/OpenHands/OpenHands",
+      "ref": "main",
+      "commit": "820efc5da1f3ad1a87e093dcf9438f18c3b312d7",
+      "license": "MIT",
+      "path": "engines/coding",
+      "capabilities": [
+        "software_engineering",
+        "repository_tasks",
+        "code_review",
+        "debugging"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "desktop",
+      "display_name": "Computer Worker",
+      "source_project": "Open Interpreter",
+      "repository": "https://github.com/openinterpreter/openinterpreter",
+      "ref": "main",
+      "commit": "95fba1197093e999e29109ed7646ee67fcc5d1ed",
+      "license": "Apache-2.0",
+      "path": "engines/desktop",
+      "capabilities": [
+        "local_computing",
+        "code_execution",
+        "desktop_workflows"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "team",
+      "display_name": "Team Worker",
+      "source_project": "CrewAI",
+      "repository": "https://github.com/crewAIInc/crewAI",
+      "ref": "main",
+      "commit": "574aea425967b742a330841a1a0d6d5ec9596612",
+      "license": "MIT",
+      "path": "engines/team",
+      "capabilities": [
+        "multi_agent_teams",
+        "delegation",
+        "structured_workflows"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "workflows",
+      "display_name": "Workflow Worker",
+      "source_project": "LangGraph",
+      "repository": "https://github.com/langchain-ai/langgraph",
+      "ref": "main",
+      "commit": "897b78b92a6895d96f128ecc1d0597361785a78b",
+      "license": "MIT",
+      "path": "engines/workflows",
+      "capabilities": [
+        "stateful_workflows",
+        "long_running_tasks",
+        "checkpointing"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "browser",
+      "display_name": "Web Worker",
+      "source_project": "Browser Use",
+      "repository": "https://github.com/browser-use/browser-use",
+      "ref": "main",
+      "commit": "8e6a1c11b8f869f066a8331f6c53975480946aee",
+      "license": "MIT",
+      "path": "engines/browser",
+      "capabilities": [
+        "browser_automation",
+        "web_navigation",
+        "form_filling"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "repair",
+      "display_name": "Code Repair Worker",
+      "source_project": "mini-SWE-agent",
+      "repository": "https://github.com/SWE-agent/mini-swe-agent",
+      "ref": "main",
+      "commit": "04d809ceab9df28f9adaed044884180159172930",
+      "license": "MIT",
+      "path": "engines/repair",
+      "capabilities": [
+        "issue_repair",
+        "test_driven_fixes",
+        "repository_maintenance"
+      ],
+      "adapter": "pending"
+    },
+    {
+      "id": "multi-runtime",
+      "display_name": "Multi-runtime Worker",
+      "source_project": "Microsoft Agent Framework",
+      "repository": "https://github.com/microsoft/agent-framework",
+      "ref": "main",
+      "commit": "1807b4fd83fb0c412273337909a2e38368bb1984",
+      "license": "MIT",
+      "path": "engines/multi-runtime",
+      "capabilities": [
+        "multi_agent_orchestration",
+        "python_dotnet",
+        "a2a_workflows"
+      ],
+      "adapter": "pending"
+    }
+  ],
+  "execution_policy": {
+    "default": "approval_required",
+    "require_approval_for": [
+      "external_messages",
+      "account_login",
+      "file_write",
+      "file_delete",
+      "code_execution",
+      "shell_commands",
+      "deployment",
+      "publishing",
+      "payments",
+      "account_changes"
+    ],
+    "browser_policy": "Use normal browser sessions only; do not bypass access controls, CAPTCHAs, bot protections, or site restrictions.",
+    "network_policy": "Workers must use explicitly configured endpoints and scoped credentials.",
+    "sandbox_policy": "Run worker engines in isolated containers or restricted workspaces; never mount host credentials by default."
+  }
+}

@@ -1,0 +1,24 @@
+[submodule "engines/reasoning"]
+	path = engines/reasoning
+	url = https://github.com/agent0ai/agent-zero.git
+[submodule "engines/coding"]
+	path = engines/coding
+	url = https://github.com/OpenHands/OpenHands.git
+[submodule "engines/desktop"]
+	path = engines/desktop
+	url = https://github.com/openinterpreter/openinterpreter.git
+[submodule "engines/team"]
+	path = engines/team
+	url = https://github.com/crewAIInc/crewAI.git
+[submodule "engines/workflows"]
+	path = engines/workflows
+	url = https://github.com/langchain-ai/langgraph.git
+[submodule "engines/browser"]
+	path = engines/browser
+	url = https://github.com/browser-use/browser-use.git
+[submodule "engines/repair"]
+	path = engines/repair
+	url = https://github.com/SWE-agent/mini-swe-agent.git
+[submodule "engines/multi-runtime"]
+	path = engines/multi-runtime
+	url = https://github.com/microsoft/agent-framework.git
