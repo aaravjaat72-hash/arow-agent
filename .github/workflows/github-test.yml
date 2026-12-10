@@ -1,9 +1,10 @@
-name: Nova CI
+name: Arow CI
 
 on:
   push:
     branches:
       - github-first-test
+      - main
   pull_request:
     branches:
       - main
@@ -31,8 +32,8 @@ jobs:
       - name: Sync the locked Nova runtime
         run: uv sync --locked --python 3.14
 
-      - name: Verify Nova CLI
-        run: uv run nova --help
+      - name: Verify Arow CLI
+        run: uv run arow --help
 
       - name: Verify core modules
-        run: uv run python -c "import hermes_cli.main; import agent; import tools; print('Nova core imports OK')"
+        run: uv run python -c "import hermes_cli.main; import agent; import tools; print('Arow core imports OK')"
