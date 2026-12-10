@@ -47,7 +47,8 @@ jobs:
           mkdir -p /tmp/nova-preserve
           cp .github/workflows/github-test.yml /tmp/nova-preserve/github-test.yml
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
-          # Archive extraction excludes the upstream .git directory so the Nova repo history and remote stay intact.\n          tar -C /tmp/nova-upstream --exclude=.git -cf - . | tar -xf - -C .
+          # Archive extraction excludes the upstream .git directory so the Nova repo history and remote stay intact.
+          tar -C /tmp/nova-upstream --exclude=.git -cf - . | tar -xf - -C .
           mkdir -p .github/workflows
           cp /tmp/nova-preserve/github-test.yml .github/workflows/github-test.yml
 
