@@ -10,8 +10,8 @@ This is a source-derived project, not a claim that Nous Research created or endo
 
 ## Start in GitHub Codespaces
 
-1. Open the [`github-first-test` branch](https://github.com/scolerbitesorg-lgtm/Arow-agent/tree/github-first-test).
-2. Select **Code → Codespaces → Create codespace on github-first-test**.
+1. Open the [Arow repository](https://github.com/aaravjaat72-hash/arow-agent).
+2. Select **Code → Codespaces → Create codespace on main**.
 3. Wait for the devcontainer to finish its first setup.
 4. In the terminal, run:
 
