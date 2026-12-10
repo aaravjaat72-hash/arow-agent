@@ -1,76 +1,250 @@
-name: Nova GitHub Test
+name: Nova source fusion and first smoke test
 
 on:
   push:
     branches:
       - github-first-test
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: nova-source-fusion
+  cancel-in-progress: false
 
 jobs:
-  test:
+  import-and-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
-      PYTHONPATH: ${{ github.workspace }}
+      UPSTREAM_REPOSITORY: NousResearch/hermes-agent
+      UPSTREAM_TAG: v1.0.0
+      UPSTREAM_COMMIT: 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
+      TARGET_BRANCH: github-first-test
 
     steps:
-      - name: Check out source
+      - name: Checkout the Nova test branch
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: pip
+          ref: github-first-test
+          fetch-depth: 0
 
-      - name: Install Python dependencies
-        run: python -m pip install -r requirements.txt
-
-      - name: Compile source
-        run: python -m compileall -q app tests
-
-      - name: Run unit tests
-        run: pytest -q
-
-      - name: Install Chromium for browser checks
-        run: python -m playwright install --with-deps chromium
-
-      - name: Run headless browser smoke test
+      - name: Download and verify the pinned upstream source
+        shell: bash
         run: |
-          python - <<'PY'
-          from playwright.sync_api import sync_playwright
+          set -euo pipefail
+          git clone --depth 1 --branch "$UPSTREAM_TAG" "https://github.com/$UPSTREAM_REPOSITORY.git" /tmp/nova-upstream
+          actual="$(git -C /tmp/nova-upstream rev-parse HEAD)"
+          echo "Upstream tag: $UPSTREAM_TAG"
+          echo "Upstream commit: $actual"
+          test "$actual" = "$UPSTREAM_COMMIT"
 
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=True)
-              page = browser.new_page()
-              page.set_content("<main><h1>Nova browser worker ready</h1></main>")
-              assert page.locator("h1").inner_text() == "Nova browser worker ready"
-              print("Playwright Chromium smoke test passed.")
-              browser.close()
+      - name: Remove the old Nova prototype and import the source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/nova-preserve
+          cp .github/workflows/github-test.yml /tmp/nova-preserve/github-test.yml
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
+          cp -a /tmp/nova-upstream/. .
+          mkdir -p .github/workflows
+          cp /tmp/nova-preserve/github-test.yml .github/workflows/github-test.yml
+
+      - name: Apply Nova identity, provenance, and Codespaces configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+
+          readme = Path("README.md")
+          text = readme.read_text(encoding="utf-8")
+          text = text.replace("# Hermes Agent ☤", "# NOVA — Unified Autonomous Agent", 1)
+          text = text.replace(
+              "**The self-improving AI agent built by [Nous Research](https://nousresearch.com).**",
+              "**NOVA is a unified, self-hostable autonomous agent. This first runtime is based on the MIT-licensed Nous Research Hermes Agent v1.0.0 source; see NOVA_ORIGIN.md for provenance and modifications.**",
+              1,
+          )
+          text = text.replace("hermes              # start chatting!", "nova                # start chatting!")
+          text = text.replace("hermes model        # Choose your LLM provider and model", "nova model          # Choose your LLM provider and model")
+          text = text.replace("hermes tools        # Configure which tools are enabled", "nova tools          # Configure which tools are enabled")
+          text = text.replace("hermes config set   # Set individual config values", "nova config set     # Set individual config values")
+          text = text.replace("hermes config get   # Print individual config values", "nova config get     # Print individual config values")
+          text = text.replace("hermes gateway      # Start the messaging gateway", "nova gateway        # Start the messaging gateway")
+          text = text.replace("hermes setup        # Run the full setup wizard", "nova setup          # Run the full setup wizard")
+          text = text.replace("hermes update       # Update to the latest version", "nova update         # Update to the latest version")
+          text = text.replace("hermes doctor       # Diagnose any issues", "nova doctor         # Diagnose any issues")
+          readme.write_text(text, encoding="utf-8")
+
+          project = Path("pyproject.toml")
+          pyproject = project.read_text(encoding="utf-8")
+          marker = '[project.scripts]\nhermes = "hermes_cli.main:main"'
+          replacement = '[project.scripts]\nnova = "hermes_cli.main:main"\nhermes = "hermes_cli.main:main"'
+          if marker not in pyproject:
+              raise SystemExit("Could not find the expected CLI entrypoint block in pyproject.toml")
+          project.write_text(pyproject.replace(marker, replacement, 1), encoding="utf-8")
           PY
 
-      - name: Start Nova API and check health
-        env:
-          NOVA_API_KEY: "github-test-only-key"
+          mkdir -p .devcontainer
+          cat > .devcontainer/devcontainer.json <<'JSON'
+          {
+            "name": "Nova Codespaces",
+            "image": "mcr.microsoft.com/devcontainers/python:1-3.14-bookworm",
+            "forwardPorts": [8000, 5173],
+            "portsAttributes": {
+              "8000": {
+                "label": "Nova service",
+                "onAutoForward": "notify",
+                "visibility": "private"
+              },
+              "5173": {
+                "label": "Nova web interface",
+                "onAutoForward": "notify",
+                "visibility": "private"
+              }
+            },
+            "postCreateCommand": "bash .devcontainer/setup.sh",
+            "customizations": {
+              "vscode": {
+                "extensions": [
+                  "ms-python.python",
+                  "ms-python.vscode-pylance"
+                ]
+              }
+            }
+          }
+          JSON
+
+          cat > .devcontainer/setup.sh <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          python -m pip install --upgrade uv
+          uv sync --locked --python 3.14
+          echo
+          echo "Nova Codespaces environment prepared."
+          echo "Try: uv run nova --help"
+          echo "Configure your model provider through: uv run nova setup"
+          SH
+          chmod +x .devcontainer/setup.sh
+
+          cat > NOVA_ORIGIN.md <<'MD'
+          # Nova source provenance
+
+          This first Nova runtime is derived from the NousResearch/hermes-agent
+          repository, stable tag v1.0.0, upstream commit
+          2e0157dd930767521e3f9ed1a7f61a7b59a0576d.
+
+          The upstream MIT license and copyright notice are retained in LICENSE.
+          Applicable upstream notices and third-party attributions remain in the
+          source tree.
+
+          Nova-specific changes in this first import:
+          - Added the nova CLI entrypoint while retaining the upstream entrypoint
+            temporarily for compatibility with internal calls.
+          - Rebranded the main README heading and quick-start commands.
+          - Added a GitHub Codespaces development container targeting Python 3.14.
+          - Added this provenance record.
+
+          This is a source-derived project. It is not a claim that upstream authors
+          created or endorse Nova. Third-party credentials, OAuth client IDs,
+          service accounts, API keys, cookies, and tokens are not transferred.
+          Nova must use its own credentials and application registrations.
+          MD
+
+          cat > NOVA.md <<'MD'
+          # NOVA
+
+          Nova is being developed as one unified agent product with a single
+          identity, shared runtime, tools, memory, and later specialist worker
+          capabilities.
+
+          ## First testing phase
+
+          This branch starts from the stable Hermes Agent v1.0.0 source snapshot.
+          The source is being adapted in-place for Nova; it is not a separate
+          Hermes service in the Nova product.
+
+          ## Codespaces
+
+          The repository devcontainer targets Python 3.14 and prepares the locked
+          Python environment. After you create a Codespace:
+
+          ```bash
+          uv run nova --help
+          uv run nova setup
+          ```
+
+          Configure provider credentials through the setup flow or Codespaces
+          secrets. Never commit API keys, OAuth credentials, cookies, or tokens.
+
+          GitHub Actions is used for bounded build/test jobs. Codespaces is the
+          interactive development environment. Neither is a permanent 24/7 host.
+          The same source tree will later be deployed to Altare.
+          MD
+
+          cat > .github/workflows/nova-ci.yml <<'YAML'
+          name: Nova CI
+
+          on:
+            push:
+              branches:
+                - github-first-test
+            pull_request:
+              branches:
+                - main
+            workflow_dispatch:
+
+          permissions:
+            contents: read
+
+          jobs:
+            smoke:
+              runs-on: ubuntu-latest
+              timeout-minutes: 45
+              steps:
+                - uses: actions/checkout@v4
+                - uses: actions/setup-python@v5
+                  with:
+                    python-version: "3.14"
+                - name: Install uv
+                  run: python -m pip install --upgrade uv
+                - name: Sync locked runtime
+                  run: uv sync --locked --python 3.14
+                - name: Check Nova command
+                  run: uv run nova --help
+                - name: Check core imports
+                  run: uv run python -c "import hermes_cli.main; import agent; print('Nova core imports OK')"
+          YAML
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+
+      - name: Sync runtime from lockfile
+        run: uv sync --locked --python 3.14
+
+      - name: Smoke test the Nova command
+        run: uv run nova --help
+
+      - name: Remove one-time importer and old starter test workflow
+        shell: bash
         run: |
-          uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/nova-api.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          rm -f .github/workflows/github-test.yml
+          rm -f .github/workflows/nova-import-hermes.yml
 
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8000/health; then
-              echo
-              exit 0
-            fi
-            sleep 1
-          done
-
-          echo "Nova API failed to become healthy. Server log:"
-          cat /tmp/nova-api.log
-          exit 1
+      - name: Commit imported Nova source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "nova-build-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit -m "Replace Nova starter with unified Nova runtime based on Hermes v1.0.0"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${TARGET_BRANCH}"
