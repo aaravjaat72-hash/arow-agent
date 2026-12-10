@@ -45,7 +45,7 @@ def choose_worker(task: str, requested_worker: str | None = None) -> dict[str, A
         "display_name": registry["core_engine"]["display_name"],
         "capabilities": ["general_assistance", "tool_routing"],
         "path": ".",
-        "adapter": "built-in"
+        "adapter": "pending"
     }
 
 def plan_task(task: str, requested_worker: str | None = None) -> TaskPlan:
