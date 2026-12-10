@@ -1,15 +1,15 @@
 {
-  "name": "Nova Codespaces",
+  "name": "Arow Codespaces",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.14-bookworm",
   "forwardPorts": [8000, 5173],
   "portsAttributes": {
     "8000": {
-      "label": "Nova service",
+      "label": "Arow service",
       "onAutoForward": "notify",
       "visibility": "private"
     },
     "5173": {
-      "label": "Nova web interface",
+      "label": "Arow web interface",
       "onAutoForward": "notify",
       "visibility": "private"
     }
