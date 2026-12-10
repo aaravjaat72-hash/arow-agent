@@ -22,6 +22,31 @@ uv run arow setup
 
 The devcontainer uses Python 3.14 and prepares the locked environment with `uv sync --locked`.
 
+## Arow Master and worker engines
+
+The repository now pins eight additional worker codebases alongside Arow Core:
+Reasoning, Engineering, Computer, Team, Workflow, Web, Code Repair, and
+Multi-runtime. Their full source trees are separate Git submodules under
+engines/, with upstream licenses and notices preserved.
+
+For an existing Codespace, pull the latest main branch and run:
+
+    bash scripts/bootstrap_agent_engines.sh
+
+New Codespaces initialize these source trees during devcontainer setup.
+
+Inspect the integrated workers and the current planner:
+
+    uv run python -m arow_master list
+    uv run python -m arow_master doctor
+    uv run python -m arow_master plan "Fix the failing tests in this repository"
+
+Important: this stage adds pinned source trees, a common registry, and a safe
+task planner. The eight external runtime adapters are not wired or tested yet;
+the planner does not execute workers. They must be integrated and verified
+individually before task dispatch is enabled. See AROW_MASTER.md and
+THIRD_PARTY_NOTICES.md for details.
+
 ## Configure NVIDIA NIM
 
 Add these as **Codespaces secrets** in your GitHub account's Codespaces settings, and grant access to this repository:
@@ -49,9 +74,9 @@ GitHub Actions runs bounded checks for the locked runtime, Arow CLI entrypoint, 
 ## Roadmap
 
 - Complete the Arow-specific identity and configuration layer.
-- Integrate browser, computer-use, coding, and automation capabilities into the same Arow runtime.
+- Complete isolated runtime adapters for the eight pinned worker engines.
 - Add authenticated remote worker registration and subagent scheduling.
-- Add isolation, resource limits, logging, approval gates, and worker health checks.
+- Add container isolation, resource limits, logging, approval gates, and worker health checks.
 - Deploy the same tested codebase to Altare after the GitHub test phase.
 
 ## Source and license
