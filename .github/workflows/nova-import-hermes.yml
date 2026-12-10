@@ -1,0 +1,225 @@
+name: Nova - import Hermes stable source
+
+on:
+  push:
+    branches:
+      - github-first-test
+    paths:
+      - .github/workflows/nova-import-hermes.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nova-hermes-import-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UPSTREAM_REPOSITORY: NousResearch/hermes-agent
+      UPSTREAM_TAG: v1.0.0
+      UPSTREAM_COMMIT: 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
+      TARGET_BRANCH: github-first-test
+    steps:
+      - name: Checkout Nova test branch
+        uses: actions/checkout@v4
+        with:
+          ref: github-first-test
+          fetch-depth: 0
+
+      - name: Download pinned upstream source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$UPSTREAM_TAG" "https://github.com/$UPSTREAM_REPOSITORY.git" /tmp/nova-upstream
+          actual="$(git -C /tmp/nova-upstream rev-parse HEAD)"
+          echo "Upstream tag: $UPSTREAM_TAG"
+          echo "Upstream commit: $actual"
+          test "$actual" = "$UPSTREAM_COMMIT"
+
+      - name: Replace the old Nova prototype with the source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p /tmp/nova-preserve
+          cp .github/workflows/nova-import-hermes.yml /tmp/nova-preserve/nova-import-hermes.yml
+
+          # Remove the previous Nova starter files from this test branch only.
+          # The default main branch is not touched.
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
+
+          # Copy the complete tracked upstream source snapshot into the Nova repo.
+          cp -a /tmp/nova-upstream/. .
+
+          # Keep Nova's import workflow, while retaining upstream legal notices.
+          mkdir -p .github/workflows
+          cp /tmp/nova-preserve/nova-import-hermes.yml .github/workflows/nova-import-hermes.yml
+
+      - name: Apply the initial Nova identity and Codespaces setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+
+          readme = Path("README.md")
+          text = readme.read_text(encoding="utf-8")
+          text = text.replace(
+              "# Hermes Agent ☤",
+              "# NOVA — Unified Autonomous Agent",
+              1,
+          )
+          text = text.replace(
+              "**The self-improving AI agent built by [Nous Research](https://nousresearch.com).**",
+              "**NOVA is a unified, self-hostable autonomous agent. This first runtime is based on the MIT-licensed Nous Research Hermes Agent v1.0.0 source; see NOVA_ORIGIN.md for provenance and modifications.**",
+              1,
+          )
+          text = text.replace("hermes              # start chatting!", "nova                # start chatting!")
+          text = text.replace("hermes model        # Choose your LLM provider and model", "nova model          # Choose your LLM provider and model")
+          text = text.replace("hermes tools        # Configure which tools are enabled", "nova tools          # Configure which tools are enabled")
+          text = text.replace("hermes config set   # Set individual config values", "nova config set     # Set individual config values")
+          text = text.replace("hermes config get   # Print individual config values", "nova config get     # Print individual config values")
+          text = text.replace("hermes gateway      # Start the messaging gateway", "nova gateway        # Start the messaging gateway")
+          text = text.replace("hermes setup        # Run the full setup wizard", "nova setup          # Run the full setup wizard")
+          text = text.replace("hermes update       # Update to the latest version", "nova update         # Update to the latest version")
+          text = text.replace("hermes doctor       # Diagnose any issues", "nova doctor         # Diagnose any issues")
+          readme.write_text(text, encoding="utf-8")
+
+          project = Path("pyproject.toml")
+          pyproject = project.read_text(encoding="utf-8")
+          marker = '[project.scripts]\nhermes = "hermes_cli.main:main"'
+          replacement = '[project.scripts]\nnova = "hermes_cli.main:main"\nhermes = "hermes_cli.main:main"'
+          if marker not in pyproject:
+              raise SystemExit("Could not find the expected CLI entrypoint block in pyproject.toml")
+          pyproject = pyproject.replace(marker, replacement, 1)
+          project.write_text(pyproject, encoding="utf-8")
+          PY
+
+          mkdir -p .devcontainer
+          cat > .devcontainer/devcontainer.json <<'JSON'
+          {
+            "name": "Nova Codespaces",
+            "image": "mcr.microsoft.com/devcontainers/python:1-3.14-bookworm",
+            "forwardPorts": [8000, 5173],
+            "portsAttributes": {
+              "8000": {
+                "label": "Nova service",
+                "onAutoForward": "notify",
+                "visibility": "private"
+              },
+              "5173": {
+                "label": "Nova web interface",
+                "onAutoForward": "notify",
+                "visibility": "private"
+              }
+            },
+            "postCreateCommand": "bash .devcontainer/setup.sh",
+            "customizations": {
+              "vscode": {
+                "extensions": [
+                  "ms-python.python",
+                  "ms-python.vscode-pylance"
+                ]
+              }
+            }
+          }
+          JSON
+
+          cat > .devcontainer/setup.sh <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          python -m pip install --upgrade uv
+          uv sync --locked --python 3.14
+          echo
+          echo "Nova environment prepared."
+          echo "Try: uv run nova --help"
+          echo "Add provider credentials through the Codespaces secret store or the local config wizard."
+          SH
+          chmod +x .devcontainer/setup.sh
+
+          cat > NOVA_ORIGIN.md <<'MD'
+          # Nova source provenance
+
+          This initial Nova runtime is derived from the **NousResearch/hermes-agent**
+          repository, stable tag **v1.0.0**, upstream commit
+          `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`.
+
+          The upstream MIT license and copyright notice are retained in `LICENSE`.
+          This repository also retains upstream attribution and applicable notices.
+          Nova-specific changes in this import:
+          - Added the `nova` CLI entrypoint while retaining the upstream entrypoint
+            temporarily for compatibility with existing internal calls.
+          - Rebranded the main README heading and quick-start commands.
+          - Added a GitHub Codespaces development container targeting Python 3.14.
+          - Added this provenance record.
+
+          This is a source-code-derived project, not a claim that the upstream
+          authors created or endorse Nova. Third-party credentials, OAuth client
+          IDs, service accounts, and API keys are not transferred by this import.
+          Nova must use its own credentials and application registrations.
+          MD
+
+          cat > NOVA.md <<'MD'
+          # NOVA
+
+          Nova is being developed as one unified agent product with a single
+          identity, shared runtime, tools, memory, and later specialist worker
+          capabilities.
+
+          ## First testing phase
+
+          This branch starts from the stable Hermes Agent v1.0.0 source snapshot.
+          The source is being adapted in-place for Nova; it is not a separate
+          Hermes service in the Nova product.
+
+          ## Codespaces
+
+          The repository devcontainer targets Python 3.14 and prepares the locked
+          Python environment. After the Codespace finishes building:
+
+          ```bash
+          uv run nova --help
+          uv run nova setup
+          ```
+
+          Configure the model provider through the setup flow or environment
+          secrets. Never commit API keys, OAuth credentials, cookies, or tokens.
+
+          ## Resource note
+
+          GitHub Actions is used for bounded build/test jobs. Codespaces is the
+          interactive development environment. Neither is a permanent 24/7 host.
+          The same source tree will later be deployed to the Altare server.
+          MD
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+
+      - name: Sync the locked runtime
+        run: uv sync --locked --python 3.14
+
+      - name: Verify Nova CLI entrypoint
+        run: uv run nova --help
+
+      - name: Commit and push the Nova source snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "nova-build-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit -m "Import Hermes Agent v1.0.0 source as Nova base"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${TARGET_BRANCH}"
+
