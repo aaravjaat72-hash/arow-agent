@@ -39,4 +39,4 @@ jobs:
         run: uv run python -c "import hermes_cli.main; import agent; import tools; print('Arow core imports OK')"
 
       - name: Test guarded Arow worker runtime
-        run: uv run pytest tests/test_arow_master_runtime.py -q
+        run: uv run --with pytest pytest tests/test_arow_master_runtime.py -q
