@@ -40,3 +40,8 @@ jobs:
 
       - name: Test guarded Arow worker runtime
         run: uv run --with pytest pytest tests/test_arow_master_runtime.py -q
+
+      - name: Validate worker bridge syntax and setup script
+        run: |
+          uv run python -m compileall -q worker_bridges arow_master
+          bash -n scripts/setup_worker_bridges.sh
