@@ -46,9 +46,9 @@ The plan command is planner-only. It does not execute a worker.
 - Master registry: arow_master/registry.json records neutral IDs, labels, capabilities, source pins and execution policy.
 - Task planner: selects a worker by capability or explicit worker ID.
 - Approval boundary: any execution or external side effect must require explicit user approval.
-- Runtime adapters: engine-specific launch, HTTP, or ACP adapters are pending. The projects do not all expose the same runtime protocol, so they must not be treated as interchangeable.
+- Runtime bridge: a guarded JSON-stdio v1 adapter, dispatch CLI, per-worker command configuration, timeout handling, and environment allowlisting are implemented in `arow_master/`. Each upstream engine still needs its own reviewed bridge program; those eight engine-specific bridges are not yet supplied or enabled. The projects do not expose one common native runtime protocol.
 
-## Safety defaults
+## Runtime commands\n\n    uv run python -m arow_master list\n    uv run python -m arow_master doctor\n    uv run python -m arow_master dispatch "Review this project" --worker coding --approve\n\nDispatch is blocked by default. It additionally requires `AROW_ENABLE_WORKER_EXECUTION=1`, `AROW_WORKER_SANDBOXED=1` inside a real isolated environment, and an explicit `--approve` for each task. See `docs/WORKER_RUNTIME_SETUP.md` for the bridge protocol and per-worker command variables.\n\n## Safety defaults
 
 Arow must not perform account logins, send messages, publish content, delete data,
 change settings, deploy services, or run untrusted code without user approval.
