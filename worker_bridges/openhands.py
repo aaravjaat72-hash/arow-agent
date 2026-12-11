@@ -6,7 +6,7 @@ from common import read_request, emit, model_config
 async def main():
     req=read_request()
     from openhands.sdk import LLM, Agent, Conversation, Tool
-    from openhands.tools.terminal import TerminalTool
+    from openhands.tools.execute_bash import TerminalTool
     from openhands.tools.file_editor import FileEditorTool
     from openhands.tools.task_tracker import TaskTrackerTool
     key,base,model=model_config()
