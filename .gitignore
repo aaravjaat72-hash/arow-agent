@@ -344,3 +344,7 @@ infografico/
 /pm/.lock.json.lock
 
 apps/desktop/.dist-build*
+
+# Local isolated Arow worker environments and generated command exports
+.arow-venvs/
+.arow-workers.env
