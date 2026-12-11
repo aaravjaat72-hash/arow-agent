@@ -71,3 +71,24 @@ def test_rejects_worker_path_escape(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     escaped = {"id": "reasoning", "display_name": "Reasoning", "path": "../"}
     with pytest.raises(AdapterError):
         run_worker(escaped, "task", approved=True, repo_root=tmp_path)
+
+
+def test_all_worker_bridges_are_valid_python() -> None:
+    import ast
+    bridge_root = Path(__file__).resolve().parents[1] / "worker_bridges"
+    expected = {
+        "agent_zero.py", "openhands.py", "open_interpreter.py", "crewai.py",
+        "langgraph.py", "browser_use.py", "mini_swe_agent.py",
+        "microsoft_agent_framework.py",
+    }
+    found = {path.name for path in bridge_root.glob("*.py")} - {"common.py"}
+    assert found == expected
+    for name in sorted(expected | {"common.py"}):
+        ast.parse((bridge_root / name).read_text(encoding="utf-8"), filename=name)
+
+
+def test_registry_marks_all_eight_bridges_available() -> None:
+    from arow_master.catalog import load_registry
+    registry = load_registry()
+    assert len(registry["workers"]) == 8
+    assert all(worker["adapter"] == "bridge" for worker in registry["workers"])
