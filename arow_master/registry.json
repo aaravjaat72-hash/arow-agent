@@ -28,7 +28,7 @@
         "research",
         "task_decomposition"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "coding",
@@ -45,7 +45,7 @@
         "code_review",
         "debugging"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "desktop",
@@ -61,7 +61,7 @@
         "code_execution",
         "desktop_workflows"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "team",
@@ -77,7 +77,7 @@
         "delegation",
         "structured_workflows"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "workflows",
@@ -93,7 +93,7 @@
         "long_running_tasks",
         "checkpointing"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "browser",
@@ -109,7 +109,7 @@
         "web_navigation",
         "form_filling"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "repair",
@@ -125,7 +125,7 @@
         "test_driven_fixes",
         "repository_maintenance"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     },
     {
       "id": "multi-runtime",
@@ -141,7 +141,7 @@
         "python_dotnet",
         "a2a_workflows"
       ],
-      "adapter": "pending"
+      "adapter": "bridge"
     }
   ],
   "execution_policy": {
