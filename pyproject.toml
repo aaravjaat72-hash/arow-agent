@@ -751,6 +751,8 @@ include = [
   "hermes_platform.*",
   "hermes_agent",
   "hermes_agent.*",
+  "arow_master",
+  "arow_master.*",
   "pm",
   "pm.*",
   "persistence",
