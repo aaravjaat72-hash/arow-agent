@@ -1,7 +1,7 @@
 """Safe task-to-worker planning for Arow Master.
 
-This module plans work but does not execute worker code. Each external engine is
-pinned as an isolated submodule. Runtime adapters must enforce registry policy.
+External engines are isolated submodules launched through reviewed JSON-stdio
+bridges. Runtime adapters enforce the execution and approval policy.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -59,7 +59,7 @@ def plan_task(task: str, requested_worker: str | None = None) -> TaskPlan:
         worker_label=worker["display_name"],
         capabilities=tuple(worker.get("capabilities", [])),
         source_ready=present,
-        execution_adapter_ready=(worker.get("adapter") == "built-in"),
+        execution_adapter_ready=(worker.get("adapter") in {"built-in", "bridge"}),
         approval_required=True,
     )
 
