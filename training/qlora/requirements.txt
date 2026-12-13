@@ -1,0 +1,7 @@
+# Kaggle GPU training environment. Use Python 3.10/3.11.
+torch>=2.2,<3
+transformers>=4.45,<5
+peft>=0.13,<1
+bitsandbytes>=0.43.3,<1
+datasets>=3,<5
+accelerate>=1,<2
